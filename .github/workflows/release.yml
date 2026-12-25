@@ -1,0 +1,36 @@
+# Runs for every tag, like 1.0.1: builds the plugin, and puts its files into the release
+name: Release
+
+on:
+  push:
+    tags: ["*.*.*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      # Lets anybody check that these files were built here, from this code
+      - uses: actions/attest@v4
+        with:
+          subject-path: |
+            main.js
+            styles.css
+      # No release for this tag yet? Then this drafts one, for you to read and publish
+      - run: |
+          gh release view "$TAG" || gh release create "$TAG" --title "$TAG" --draft --generate-notes
+          gh release upload "$TAG" main.js manifest.json styles.css --clobber
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}

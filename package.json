@@ -1,0 +1,32 @@
+{
+	"name": "dm-table",
+	"version": "1.0.0",
+	"private": true,
+	"description": "A small virtual tabletop for Obsidian: maps, a second screen, turn order, and a link your players join from.",
+	"license": "MIT",
+	"author": "omermagnezyum",
+	"type": "module",
+	"scripts": {
+		"dev": "node esbuild.config.mjs",
+		"build": "tsc --noEmit && node esbuild.config.mjs production",
+		"lint": "eslint .",
+		"test": "tsx --test test/*.test.ts",
+		"version": "node scripts/version.mjs && git add manifest.json versions.json"
+	},
+	"devDependencies": {
+		"@types/node": "^24.0.0",
+		"@types/ws": "^8.18.0",
+		"esbuild": "^0.28.0",
+		"eslint": "^9.39.0",
+		"eslint-plugin-obsidianmd": "^0.6.0",
+		"globals": "^17.0.0",
+		"obsidian": "^1.16.0",
+		"tsx": "^4.20.0",
+		"typescript": "^5.9.0",
+		"typescript-eslint": "^8.60.0",
+		"ws": "^8.18.0"
+	},
+	"overrides": {
+		"eslint-plugin-n": "^17.24.0"
+	}
+}

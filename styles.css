@@ -1,0 +1,652 @@
+/* DM Table. Colors and sizes come from the theme, except on the map and the players' screen: those are always dark. */
+
+/* Pieces that come back everywhere */
+
+.dm-table-button-icon {
+	display: inline-flex;
+	margin-inline-end: var(--size-4-1);
+	--icon-size: var(--icon-s);
+}
+
+.dm-table-hint {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+
+.dm-table-problem {
+	color: var(--text-error);
+	font-size: var(--font-ui-smaller);
+}
+
+.dm-table-choice {
+	display: inline-flex;
+	border: var(--border-width) solid var(--background-modifier-border);
+	border-radius: var(--button-radius);
+	overflow: hidden;
+}
+
+.dm-table-choice button {
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+	background: none;
+	height: calc(var(--input-height) - 2px);
+	padding: 0 var(--size-4-2);
+	--icon-size: var(--icon-s);
+}
+
+.dm-table-choice button.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+.dm-table-field {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	white-space: nowrap;
+}
+
+.dm-table-field input[type="number"] {
+	width: 64px;
+}
+
+.dm-table-hp {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--size-2-1);
+}
+
+.dm-table-hp input[type="number"] {
+	width: 62px;
+}
+
+.dm-table-hp-now {
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.dm-table-ask .setting-item-info {
+	display: none;
+}
+
+.dm-table-ask input {
+	width: 100%;
+}
+
+.dm-table-ask .setting-item-control {
+	flex: 1;
+}
+
+/* The map tab */
+
+/* The name of the map is in the row of tools, so the map gets this space */
+.workspace-leaf-content[data-type="dm-table-vtt-map"] > .view-header {
+	display: none;
+}
+
+.workspace-leaf-content .view-content.dm-table-map {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+	overflow: hidden;
+}
+
+.dm-table-bar,
+.dm-table-options {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	padding: var(--size-4-1) var(--size-4-3);
+	background: var(--background-primary);
+}
+
+.dm-table-options {
+	min-height: 0;
+	padding-top: 0;
+	border-bottom: var(--border-width) solid var(--background-modifier-border);
+}
+
+.dm-table-options:empty {
+	padding: 0;
+}
+
+.dm-table-bar > .mod-cta,
+.dm-table-bar > button:last-child {
+	margin-inline-start: auto;
+}
+
+.dm-table-maps {
+	max-width: 220px;
+}
+
+.dm-table-maps span:last-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.dm-table-tools {
+	display: flex;
+	gap: var(--size-2-1);
+}
+
+.dm-table-tools .clickable-icon {
+	box-shadow: none;
+	--icon-size: var(--icon-m);
+}
+
+.dm-table-tools .clickable-icon.is-active {
+	background: var(--interactive-accent);
+	color: var(--text-on-accent);
+}
+
+input.dm-table-add[type="text"] {
+	flex: 1 1 200px;
+	max-width: 340px;
+}
+
+.dm-table-ground {
+	position: relative;
+	flex: 1;
+	min-height: 0;
+	background: #161413;
+}
+
+.dm-table-ground canvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+	outline: none;
+}
+
+.dm-table-card {
+	position: absolute;
+	inset-inline-start: var(--size-4-3);
+	inset-block-end: var(--size-4-3);
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+	max-width: calc(100% - 2 * var(--size-4-3));
+	padding: var(--size-4-1) var(--size-4-2) var(--size-4-1) var(--size-4-3);
+	border-radius: var(--radius-m);
+	background: var(--background-primary);
+	box-shadow: var(--shadow-l);
+}
+
+.dm-table-card-name {
+	font-weight: var(--font-semibold);
+}
+
+.dm-table-card-ac {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+}
+
+.dm-table-welcome {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	padding: var(--size-4-8);
+	background: var(--background-primary);
+	text-align: center;
+}
+
+.dm-table-welcome > div {
+	padding: var(--size-4-12);
+	border: 2px dashed var(--background-modifier-border-hover);
+	border-radius: var(--radius-l);
+}
+
+.dm-table-welcome h2 {
+	margin: 0;
+}
+
+.dm-table-welcome p {
+	margin: var(--size-4-2) 0 var(--size-4-6);
+	color: var(--text-muted);
+}
+
+.dm-table-welcome-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: var(--size-4-2);
+}
+
+/* The side panel */
+
+.workspace-leaf-content .view-content.dm-table-panel {
+	padding: var(--size-4-2) var(--size-4-3) var(--size-4-8);
+}
+
+.dm-table-section {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--size-4-2);
+	padding: var(--size-4-2) 0 var(--size-4-4);
+	border-bottom: var(--border-width) solid var(--background-modifier-border);
+}
+
+.dm-table-section:last-child {
+	border-bottom: 0;
+}
+
+.dm-table-heading {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	min-height: var(--input-height);
+}
+
+.dm-table-heading h6 {
+	flex: 1;
+	margin: 0;
+	font-size: var(--font-ui-medium);
+}
+
+.dm-table-note {
+	overflow: hidden;
+	max-width: 60%;
+	font-size: var(--font-ui-smaller);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dm-table-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--size-4-2);
+}
+
+.dm-table-panel input.dm-table-add[type="text"] {
+	flex: none;
+	width: 100%;
+	max-width: none;
+}
+
+/* The fight */
+
+.dm-table-rolls {
+	display: grid;
+	gap: var(--size-4-1);
+}
+
+.dm-table-rolls label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.dm-table-rolls input[type="number"] {
+	width: 72px;
+}
+
+.dm-table-turns {
+	display: flex;
+	flex-direction: column;
+	margin-inline: calc(-1 * var(--size-4-2));
+}
+
+.dm-table-turn {
+	position: relative;
+	padding: var(--size-2-1) var(--size-4-2);
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	transform: translateY(var(--shift, 0));
+}
+
+.is-sorting .dm-table-turn {
+	transition: transform 120ms ease-out;
+}
+
+.is-sorting .dm-table-turn.is-dragged {
+	z-index: 1;
+	box-shadow: var(--shadow-s);
+	transition: none;
+}
+
+.dm-table-turn.is-active {
+	background: var(--background-modifier-active-hover);
+	box-shadow: inset 3px 0 0 var(--interactive-accent);
+}
+
+.dm-table-turn.is-down .dm-table-turn-name,
+.dm-table-member.is-down .dm-table-turn-name {
+	color: var(--text-faint);
+	text-decoration: line-through;
+}
+
+.dm-table-turn-head,
+.dm-table-member {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-2);
+	min-height: 30px;
+}
+
+.dm-table-turn-head {
+	cursor: grab;
+	touch-action: none;
+	user-select: none;
+}
+
+.dm-table-turn-head:hover .dm-table-grip {
+	opacity: 1;
+}
+
+.is-sorting .dm-table-turn-head {
+	cursor: grabbing;
+}
+
+.dm-table-grip {
+	display: inline-flex;
+	margin-inline-start: calc(-1 * var(--size-4-1));
+	color: var(--text-faint);
+	opacity: 0.5;
+	--icon-size: var(--icon-s);
+}
+
+.dm-table-initiative {
+	min-width: 20px;
+	color: var(--text-muted);
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.dm-table-turn-name {
+	flex: 1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dm-table-turn.is-active .dm-table-turn-head .dm-table-turn-name {
+	font-weight: var(--font-semibold);
+}
+
+.dm-table-member {
+	min-height: 24px;
+	padding-inline-start: 46px;
+	font-size: var(--font-ui-smaller);
+}
+
+.dm-table-controls {
+	display: flex;
+	align-items: center;
+	gap: var(--size-4-1);
+	padding: var(--size-2-1) 0 var(--size-4-2) 46px;
+}
+
+.dm-table-controls .dm-table-hp-now {
+	display: none;
+}
+
+.dm-table-clock {
+	font-variant-numeric: tabular-nums;
+}
+
+.dm-table-clock.is-late {
+	color: var(--text-error);
+}
+
+.dm-table-clock.is-paused {
+	opacity: 0.55;
+}
+
+/* Scenes */
+
+.dm-table-scene .dm-table-scene-title {
+	justify-content: flex-start;
+	width: 100%;
+	height: auto;
+	min-height: 30px;
+	margin-inline: calc(-1 * var(--size-4-2));
+	padding: var(--size-4-1) var(--size-4-2);
+	border: 0;
+	background: none;
+	box-shadow: none;
+	text-align: start;
+	white-space: normal;
+}
+
+.dm-table-scene .dm-table-scene-title:hover {
+	background: var(--background-modifier-hover);
+}
+
+.dm-table-scene .dm-table-scene-title[aria-expanded="true"] {
+	font-weight: var(--font-semibold);
+}
+
+.dm-table-scene:has([aria-expanded="true"]) {
+	display: grid;
+	gap: var(--size-4-2);
+	padding-bottom: var(--size-4-3);
+}
+
+.dm-table-summary {
+	color: var(--text-muted);
+	font-size: var(--font-ui-smaller);
+	line-height: var(--line-height-tight);
+}
+
+.dm-table-pictures {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+	gap: var(--size-4-2);
+}
+
+.dm-table-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--size-4-1);
+}
+
+.dm-table-buttons button:not(.dm-table-picture) {
+	max-width: 100%;
+	height: auto;
+	min-height: 28px;
+	white-space: normal;
+	text-align: start;
+}
+
+button.dm-table-picture.dm-table-picture {
+	position: relative;
+	overflow: hidden;
+	height: 68px;
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-s);
+	background: var(--background-modifier-hover);
+}
+
+.dm-table-picture img {
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	object-fit: cover;
+	pointer-events: none;
+}
+
+.dm-table-picture:hover img {
+	filter: brightness(1.12);
+}
+
+.dm-table-picture.is-active {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: 1px;
+}
+
+.dm-table-picture-sign {
+	position: absolute;
+	inset-inline-end: 3px;
+	inset-block-end: 3px;
+	display: inline-flex;
+	padding: 3px;
+	border-radius: var(--radius-s);
+	background: rgb(22 20 19 / 80%);
+	color: #fff;
+	--icon-size: 13px;
+}
+
+/* The table of scenes in a note */
+
+.dm-table-scenes {
+	width: 100%;
+	margin: 0;
+}
+
+.dm-table-scenes td {
+	vertical-align: top;
+}
+
+.dm-table-scenes button.dm-table-picture.dm-table-picture {
+	width: 72px;
+	height: 46px;
+}
+
+/* Music */
+
+.dm-table-track {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dm-table-section input.slider {
+	flex: 1;
+	min-width: 80px;
+}
+
+.dm-table-video:empty {
+	display: none;
+}
+
+.dm-table-video iframe {
+	display: block;
+	width: 100%;
+	height: 200px;
+	border: 0;
+	border-radius: var(--radius-s);
+}
+
+/* Who's in the party */
+
+.dm-table-party-row {
+	display: flex;
+	gap: var(--size-4-2);
+	margin-bottom: var(--size-4-2);
+}
+
+.dm-table-party-row input[type="text"] {
+	flex: 1;
+}
+
+.dm-table-party-row input[type="number"] {
+	width: 110px;
+}
+
+/* The players' screen */
+
+.workspace-leaf-content .view-content.dm-table-screen {
+	position: relative;
+	padding: 0;
+	overflow: hidden;
+	background: #000;
+}
+
+.dm-table-screen canvas,
+.dm-table-screen img {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	max-width: none;
+	pointer-events: none;
+}
+
+.dm-table-screen img {
+	object-fit: contain;
+}
+
+.dm-table-now {
+	position: absolute;
+	inset-block-start: 1.6vh;
+	inset-inline: 2vw;
+	display: flex;
+	justify-content: center;
+	gap: 0.8vw;
+	font-size: clamp(14px, 1.9vw, 34px);
+	pointer-events: none;
+}
+
+.dm-table-now > div {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 0.35em 0.9em;
+	border-radius: 0.5em;
+	background: rgb(22 20 19 / 85%);
+	color: #aaa197;
+	line-height: 1.25;
+}
+
+.dm-table-now span {
+	font-size: 0.6em;
+}
+
+.dm-table-now b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.dm-table-now > .is-now {
+	flex-shrink: 0;
+	color: #ffe08a;
+}
+
+.dm-table-now > .dm-table-now-clock {
+	justify-content: center;
+	color: #f3eee6;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.dm-table-now > .is-late {
+	color: #ff7a6b;
+}
+
+/* In its own window: nothing around it */
+
+.dm-table-screen-window {
+	background: #000;
+}
+
+.dm-table-screen-window .workspace-tab-header-container,
+.dm-table-screen-window .view-header,
+.dm-table-screen-window .titlebar {
+	display: none;
+}
+
+.dm-table-screen-window .workspace {
+	padding: 0;
+}
+
+/* The window can still be moved: by its top edge */
+.dm-table-screen-window .dm-table-screen::after {
+	content: "";
+	position: absolute;
+	inset: 0 0 auto;
+	height: 28px;
+	-webkit-app-region: drag;
+}

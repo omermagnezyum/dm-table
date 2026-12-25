@@ -1,0 +1,329 @@
+:root {
+	--ground: #161413;
+	--panel: #24211f;
+	--raised: #37332f;
+	--line: #4a4540;
+	--text: #f3eee6;
+	--quiet: #aaa197;
+	--light: #ffe08a;
+	--bad: #ff7a6b;
+	color-scheme: dark;
+	font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+[hidden] {
+	display: none !important;
+}
+
+body {
+	margin: 0;
+	height: 100dvh;
+	overflow: hidden;
+	background: var(--ground);
+	color: var(--text);
+	overscroll-behavior: none;
+	-webkit-tap-highlight-color: transparent;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+#map,
+#picture {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+}
+
+#map {
+	touch-action: none;
+	outline: none;
+}
+
+#picture {
+	object-fit: contain;
+	padding: 0 0 calc(76px + env(safe-area-inset-bottom));
+}
+
+#nothing {
+	position: fixed;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	margin: 0;
+	color: var(--quiet);
+}
+
+/* Who's up */
+
+#turns {
+	position: fixed;
+	top: calc(8px + env(safe-area-inset-top));
+	left: 50%;
+	translate: -50% 0;
+	display: flex;
+	gap: 6px;
+	max-width: calc(100% - 16px);
+	pointer-events: none;
+}
+
+#turns > * {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 5px 12px;
+	border-radius: 8px;
+	background: rgb(22 20 19 / 85%);
+	color: var(--quiet);
+}
+
+#turns b {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-weight: 600;
+}
+
+#turns span {
+	font-size: 12px;
+}
+
+#turns > :first-child {
+	flex-shrink: 0;
+	max-width: 60vw;
+	color: var(--light);
+}
+
+#turns time {
+	justify-content: center;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	color: var(--text);
+}
+
+#turns .is-late {
+	color: var(--bad);
+}
+
+/* The bar at the bottom */
+
+#bottom {
+	position: fixed;
+	inset: auto 0 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 8px;
+	padding: 8px 8px calc(8px + env(safe-area-inset-bottom));
+	pointer-events: none;
+}
+
+#bottom > * {
+	pointer-events: auto;
+}
+
+#bar,
+#area-options,
+#hp-form {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	max-width: 100%;
+	padding: 6px;
+	border-radius: 14px;
+	background: var(--panel);
+	box-shadow: 0 4px 18px rgb(0 0 0 / 45%);
+}
+
+/* What doesn't fit on a phone goes to a second row, and fills it. */
+#bar {
+	flex-wrap: wrap;
+}
+
+#tools {
+	display: flex;
+	gap: 2px;
+}
+
+#tools,
+#tools button,
+#hp,
+#done {
+	flex: 1 0 auto;
+}
+
+button,
+input {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-width: 44px;
+	min-height: 44px;
+	padding: 0 10px;
+	border: 0;
+	border-radius: 9px;
+	background: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+button:hover {
+	background: var(--raised);
+}
+
+button:focus-visible,
+input:focus-visible {
+	outline: 2px solid var(--light);
+	outline-offset: 1px;
+}
+
+button.is-on {
+	background: var(--light);
+	color: #241f12;
+}
+
+#bar svg,
+#area-options svg {
+	width: 22px;
+	height: 22px;
+	fill: none;
+	stroke: currentcolor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+#who {
+	min-width: 0;
+	padding-left: 6px;
+}
+
+#who b {
+	overflow: hidden;
+	max-width: 26vw;
+	text-overflow: ellipsis;
+}
+
+/* The face of a character */
+i {
+	flex: none;
+	width: 32px;
+	height: 32px;
+	border: 2px solid var(--color, var(--line));
+	border-radius: 50%;
+	background: var(--raised) center 15% / cover;
+	font: 700 12px/28px system-ui, sans-serif;
+	text-align: center;
+}
+
+#hp {
+	font-variant-numeric: tabular-nums;
+}
+
+#done {
+	background: var(--light);
+	color: #241f12;
+	font-weight: 600;
+}
+
+input {
+	width: 88px;
+	min-height: 40px;
+	padding: 0 10px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: var(--ground);
+	user-select: text;
+	-webkit-user-select: text;
+}
+
+#hp-form input {
+	width: 116px;
+}
+
+#word {
+	margin: 0;
+	padding: 8px 16px;
+	border-radius: 9px;
+	background: rgb(22 20 19 / 90%);
+	text-align: center;
+}
+
+/* Choosing a character */
+
+dialog {
+	width: min(440px, calc(100vw - 32px));
+	max-height: calc(100dvh - 32px);
+	overflow: auto;
+	padding: 24px;
+	border: 0;
+	border-radius: 16px;
+	background: var(--panel);
+	color: var(--text);
+}
+
+dialog::backdrop {
+	background: rgb(22 20 19 / 75%);
+}
+
+h1 {
+	margin: 0 0 16px;
+	font-size: 22px;
+	line-height: 1.25;
+}
+
+#party {
+	display: grid;
+	gap: 8px;
+	margin-bottom: 12px;
+}
+
+#party button {
+	justify-content: flex-start;
+	min-height: 60px;
+	background: var(--raised);
+}
+
+#party i {
+	width: 42px;
+	height: 42px;
+	font-size: 15px;
+	line-height: 38px;
+}
+
+#party span {
+	margin-left: auto;
+	font-size: 14px;
+	color: var(--quiet);
+}
+
+#watch {
+	width: 100%;
+	color: var(--quiet);
+}
+
+@media (max-width: 480px) {
+	#who b {
+		display: none;
+	}
+
+	#bar,
+	#tools {
+		gap: 6px 0;
+	}
+
+	#bar button {
+		min-width: 40px;
+		padding: 0 6px;
+	}
+}

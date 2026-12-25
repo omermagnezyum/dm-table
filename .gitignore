@@ -1,0 +1,6 @@
+node_modules
+main.js
+.DS_Store
+# What the example vault keeps for itself
+example/.obsidian/*
+!example/.obsidian/community-plugins.json

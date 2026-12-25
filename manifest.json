@@ -1,0 +1,10 @@
+{
+	"id": "dm-table-vtt",
+	"name": "DM Table",
+	"version": "1.0.0",
+	"minAppVersion": "1.13.0",
+	"description": "Paste a battle map, move tokens, show pictures on a second screen, run fights, and let players join from a link.",
+	"author": "omermagnezyum",
+	"authorUrl": "https://github.com/omermagnezyum",
+	"isDesktopOnly": true
+}
