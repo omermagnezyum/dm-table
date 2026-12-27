@@ -41,6 +41,9 @@ export function paint(squares: Squares, columns: number, box: Box, value: typeof
 	}
 }
 
+/** What the party has seen is dark again. What was opened or covered by hand stays that way. */
+export const forget = (squares: Squares): Squares => squares.map((square) => (square === SEEN ? DARK : square));
+
 /** The same knowledge on another grid, for when the DM corrects the size of the squares. */
 export function regrid(squares: Squares, columns: number, toColumns: number, toRows: number): Squares {
 	const rows = squares.length / columns;

@@ -1,6 +1,6 @@
 {
 	"name": "dm-table",
-	"version": "1.0.0",
+	"version": "1.1.0",
 	"private": true,
 	"description": "A small virtual tabletop for Obsidian: maps, a second screen, turn order, and a link your players join from.",
 	"license": "MIT",

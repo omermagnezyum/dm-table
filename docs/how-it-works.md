@@ -24,6 +24,15 @@ To change something, call `table.change()`. It remembers the step for undo, and 
 table.change(() => hurt(goblin, 7));
 ```
 
+## Preparing and playing
+
+A map remembers how the DM prepared it, so that a reset can go back there. `change()` looks at every map before and after a change, and `src/table/start.ts` decides what the change was:
+
+- **The game,** while there's a fight on the map or while the players can see it, and for a while after that. The first change writes down how the map was, in `map.start`.
+- **Preparation,** at any other time. If the map has a start by then, it changes along.
+
+So a new tool doesn't have to think about it, as long as it uses `change()`.
+
 ## What the players may know
 
 `playersView()` in `src/table/view.ts` is the only place that decides this. It leaves out hidden creatures, whatever is in the fog, and everybody's hit points. A monster has no name on their map, only in the turn order. The players' screen and their page get what it returns, and nothing else.

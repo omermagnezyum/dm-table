@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { hurt, newCreature, readTyped, singulars, titled } from "../src/table/creatures";
 import { begin, gather, join, leave, pass, reorder, upcoming } from "../src/table/fight";
 import * as fog from "../src/table/fog";
+import { hasChanged } from "../src/table/start";
 import { Table } from "../src/table/table";
 import { emptyTable, type BattleMap, type Creature } from "../src/table/types";
 import { playersView } from "../src/table/view";
@@ -167,4 +168,130 @@ test("a corrected grid leaves everybody where they were on the picture", () => {
 	table.move(map, { [asha.id]: { x: 10, y: 6 } }); // 500, 300 on the picture
 	table.regrid(map, { size: 100, x: 0, y: 0 });
 	assert.deepEqual({ x: map.tokens[0]!.x, y: map.tokens[0]!.y }, { x: 5, y: 3 });
+});
+
+/* Starting over */
+
+const placeOf = (map: BattleMap, creature: Creature) => {
+	const token = map.tokens.find((one) => one.creature === creature.id);
+	return token && [token.x, token.y];
+};
+
+test("a reset puts a map back the way it was prepared", () => {
+	const [asha, spy, wolf] = [newCreature("Asha", "party", { hp: 9 }), newCreature("Spy", "foe", { hp: 5, hidden: true }), newCreature("Wolf", "foe", { hp: 11 })];
+	const { table, map } = newTable(asha, spy, wolf);
+	table.change(() => table.move(map, { [asha.id]: { x: 2, y: 2 }, [spy.id]: { x: 9, y: 2 }, [wolf.id]: { x: 12, y: 8 } }));
+	table.change(() => {
+		map.fog.on = true;
+		table.look(map);
+		map.areas.push({ id: "trap", shape: "square", feet: 10, x: 15, y: 1, angle: 0, color: "red" });
+	});
+	assert.equal(map.start, undefined); // all of this was preparation
+	const prepared = structuredClone(map);
+
+	table.watched = () => true;
+	table.change(() => table.move(map, { [asha.id]: { x: 14, y: 5 }, [spy.id]: { x: 13, y: 5 } }));
+	table.change(() => {
+		spy.hidden = undefined;
+		hurt(asha, 4);
+		asha.conditions.push("Prone");
+		map.areas = [{ id: "fireball", shape: "circle", feet: 20, x: 9, y: 5, angle: 0, color: "red" }];
+	});
+	table.change((data) => (data.fight = gather([asha, spy, wolf], true, map.path)));
+	table.change(() => table.forget([wolf.id]));
+	const late = newCreature("Wolf", "foe", { hp: 11 });
+	table.change(() => table.place(map, [late], { x: 5, y: 5 }));
+
+	table.reset({ maps: true, fight: true });
+	assert.deepEqual(map, prepared);
+	assert.deepEqual([placeOf(map, asha), placeOf(map, spy), placeOf(map, wolf)], [[2, 2], [9, 2], [12, 8]]);
+	assert.deepEqual([asha.hp, asha.conditions, spy.hidden, table.data.fight], [9, [], true, null]);
+	assert.equal(table.creature(wolf.id)!.hp, 11);
+	assert.equal(table.creature(late.id), undefined);
+
+	table.undo();
+	assert.deepEqual(placeOf(table.map!, asha), [14, 5]);
+	assert.equal(table.creature(asha.id)!.hp, 5);
+	assert.equal(table.data.fight!.turns.length, 2);
+	table.redo();
+	assert.deepEqual(placeOf(table.map!, asha), [2, 2]);
+});
+
+test("without a second screen, the game goes on after a fight", () => {
+	const [asha, bat, ogre] = [newCreature("Asha", "party"), newCreature("Bat", "foe", { hp: 1 }), newCreature("Ogre", "foe")];
+	const { table, map } = newTable(asha, bat);
+	table.move(map, { [asha.id]: { x: 1, y: 1 }, [bat.id]: { x: 4, y: 1 } });
+	table.change((data) => (data.fight = gather([asha, bat], true, map.path)));
+	table.change((data) => (data.fight = null));
+	assert.equal(hasChanged(map, table.data.creatures), false); // nobody has done anything yet
+	table.change(() => table.forget([bat.id])); // the DM cleans up,
+	table.change(() => table.move(map, { [asha.id]: { x: 15, y: 8 } })); // the party walks on,
+	table.change(() => table.place(map, [ogre], { x: 10, y: 5 })); // and here's somebody for later
+	const spot = placeOf(map, ogre);
+	table.change(() => table.move(map, { [ogre.id]: { x: 12, y: 2 } }));
+	assert.equal(hasChanged(map, table.data.creatures), true);
+	table.reset({ maps: true, fight: true });
+	assert.deepEqual([placeOf(map, asha), placeOf(map, bat), placeOf(map, ogre)], [[1, 1], [4, 1], spot]);
+});
+
+test("whatever the DM changes the next day is part of the next start", () => {
+	const [asha, bram, wolf] = [newCreature("Asha", "party"), newCreature("Bram", "party"), newCreature("Wolf", "foe")];
+	const { table, map } = newTable(asha, bram, wolf);
+	table.move(map, { [asha.id]: { x: 1, y: 1 }, [bram.id]: { x: 1, y: 3 }, [wolf.id]: { x: 10, y: 5 } });
+	map.fog.on = true;
+	table.look(map);
+	const paint = (x: number, value: typeof fog.OPENED | typeof fog.COVERED) => table.change(() => {
+		const squares = table.squares(map);
+		fog.paint(squares, 20, { x, y: 9, width: 1, height: 1 }, value);
+		map.fog.squares = fog.write(squares);
+	});
+	table.watched = () => true;
+	table.change(() => table.move(map, { [asha.id]: { x: 8, y: 1 }, [bram.id]: { x: 8, y: 3 }, [wolf.id]: { x: 12, y: 5 } }));
+	paint(15, fog.OPENED);
+	table.watched = () => false;
+	map.start!.played -= 24 * 60 * 60 * 1000;
+
+	const ogre = newCreature("Ogre", "foe", { size: 2 });
+	table.change(() => table.place(map, [ogre], { x: 17, y: 5 }));
+	table.change(() => table.move(map, { [bram.id]: { x: 5, y: 7 } }));
+	table.change(() => table.forget([wolf.id]));
+	paint(17, fog.COVERED);
+
+	const spot = placeOf(map, ogre);
+	table.watched = () => true;
+	table.change(() => table.move(map, { [asha.id]: { x: 3, y: 9 }, [ogre.id]: { x: 1, y: 1 } }));
+	table.reset({ maps: true, fight: true });
+	assert.deepEqual([placeOf(map, asha), placeOf(map, bram), placeOf(map, ogre), placeOf(map, wolf)], [[1, 1], [5, 7], spot, undefined]);
+	const squares = table.squares(map);
+	assert.deepEqual([squares[9 * 20 + 15], squares[9 * 20 + 17], squares[20 + 8], squares[20 + 1]], [fog.DARK, fog.COVERED, fog.DARK, fog.SEEN]);
+});
+
+test("monsters that came with a fight go with it, and the rest can be left alone", () => {
+	const asha = newCreature("Asha", "party", { hp: 9 });
+	const { table, map } = newTable(asha);
+	const bats = [newCreature("Bat", "foe", { hp: 1 }), newCreature("Bat", "foe", { hp: 1 })];
+	const ambush = () => table.change((data) => {
+		table.place(map, bats, { x: 12, y: 5 });
+		data.fight = gather([asha, ...bats], true, map.path);
+	});
+	ambush();
+	table.change(() => hurt(asha, 3));
+	table.reset({ maps: true, fight: false });
+	assert.deepEqual([map.tokens.length, asha.hp, table.data.fight?.turns.length], [1, 6, 2]);
+	table.undo();
+	table.reset({ maps: false, fight: true });
+	assert.deepEqual([table.map!.tokens.length, table.creature(asha.id)!.hp, table.data.fight], [3, 9, null]);
+});
+
+test("a start moves along when the squares are lined up again", () => {
+	const [asha, bram] = [newCreature("Asha", "party"), newCreature("Bram", "party")];
+	const { table, map } = newTable(asha, bram);
+	table.move(map, { [asha.id]: { x: 4, y: 2 }, [bram.id]: { x: 8, y: 2 } }); // 200, 100 and 400, 100 on the picture
+	table.watched = () => true;
+	table.change(() => table.regrid(map, { size: 25, x: 0, y: 0 }));
+	assert.equal(map.start, undefined);
+	table.change(() => table.move(map, { [asha.id]: { x: 20, y: 9 } }));
+	table.change(() => table.regrid(map, { size: 100, x: 0, y: 0 }));
+	table.reset({ maps: true, fight: true });
+	assert.deepEqual([placeOf(map, asha), placeOf(map, bram)], [[2, 1], [4, 1]]);
 });

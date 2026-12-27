@@ -7,6 +7,7 @@ import { landing } from "../geometry/place";
 import { numberThem } from "./creatures";
 import { leave } from "./fight";
 import * as fog from "./fog";
+import { follow, restore, stateOf } from "./start";
 import type { BattleMap, Box, Creature, Grid, Point, TableData, Token } from "./types";
 
 const STEPS_BACK = 40;
@@ -17,6 +18,8 @@ export class Table {
 	open = "";
 	/** Goes up when all the data is replaced, by undo for example: whatever was drawn before then holds on to old objects. */
 	era = 0;
+	/** Is their screen open, or is a player on their page? The plugin fills this in. */
+	watched: () => boolean = () => false;
 	private listeners = new Set<() => void>();
 	private past: string[] = [];
 	private future: string[] = [];
@@ -38,7 +41,13 @@ export class Table {
 	/** Changes something, and tells everyone who's listening. The DM can take it back. */
 	change(edit: (data: TableData) => void): void {
 		this.remember();
+		const { creatures, maps } = this.data;
+		const before = Object.values(maps).map((map) => ({ map, grid: map.grid, state: stateOf(map, creatures), live: this.isLive(map) }));
 		edit(this.data);
+		for (const { map, grid, state, live } of before) {
+			// Other squares are no other start: see regrid()
+			if (maps[map.path] === map && map.grid === grid) follow(map, state, live || this.isLive(map), creatures);
+		}
 		this.tell();
 	}
 
@@ -126,6 +135,43 @@ export class Table {
 		}
 	}
 
+	/* Starting over */
+
+	/** Is there a fight on this map, or can the players see it? */
+	isLive({ path }: BattleMap): boolean {
+		const { fight, stage } = this.data;
+		return fight?.map === path || (this.watched() && stage.show === "map" && stage.path === path);
+	}
+
+	/**
+	 * Back to the start: the maps as the DM prepared them, or everybody healthy and no fight, or both.
+	 * Not with change(), because this is neither play nor preparation.
+	 */
+	reset(what: { maps: boolean; fight: boolean }): void {
+		this.remember();
+		const { creatures } = this.data;
+		const maps = what.maps ? Object.values(this.data.maps) : [];
+		for (const map of maps) restore(map, creatures);
+		if (what.fight) {
+			this.data.fight = null;
+			for (const creature of Object.values(creatures)) Object.assign(creature, { hp: creature.maxHp, conditions: [] });
+		}
+		for (const map of maps) this.settle(map);
+		this.tidy();
+		this.tell();
+	}
+
+	/** Gives everybody squares of their own, in case somebody else was put there since. */
+	private settle(map: BattleMap): void {
+		const { tokens } = map;
+		map.tokens = [];
+		for (const token of tokens) {
+			map.tokens.push(token);
+			Object.assign(token, this.landingOf(map, token.creature, token, () => true));
+		}
+		this.look(map);
+	}
+
 	/* The map that's open */
 
 	get map(): BattleMap | undefined {
@@ -207,17 +253,19 @@ export class Table {
 
 	/** Gives a map other squares. Everybody stays where they are on the picture. */
 	regrid(map: BattleMap, grid: Grid): void {
+		const { start } = map;
 		const before = squaresOn(map);
 		const was = map.grid;
-		const squares = this.squares(map);
 		map.grid = grid;
 		const after = squaresOn(map);
-		const moved = (p: Point): Point => ({ x: (was.x + p.x * was.size - grid.x) / grid.size, y: (was.y + p.y * was.size - grid.y) / grid.size });
-		const spots = Object.fromEntries(map.tokens.map((token) => [token.creature, moved(token)]));
-		map.areas = map.areas.map((area) => ({ ...area, ...moved(area) }));
-		if (after.columns !== before.columns || after.rows !== before.rows) {
-			map.fog.squares = fog.write(fog.regrid(squares, before.columns, after.columns, after.rows));
+		const moved = <T extends Point>(p: T): T => ({ ...p, x: (was.x + p.x * was.size - grid.x) / grid.size, y: (was.y + p.y * was.size - grid.y) / grid.size });
+		for (const state of start ? [map, start] : [map]) {
+			state.areas = state.areas.map(moved);
+			if (after.columns === before.columns && after.rows === before.rows) continue;
+			const squares = fog.read(state.fog.squares, before.columns * before.rows);
+			state.fog.squares = fog.write(fog.regrid(squares, before.columns, after.columns, after.rows));
 		}
-		this.move(map, spots);
+		if (start) start.tokens = start.tokens.map(moved);
+		this.move(map, Object.fromEntries(map.tokens.map((token) => [token.creature, moved(token)])));
 	}
 }

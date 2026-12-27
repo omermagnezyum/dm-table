@@ -10,6 +10,7 @@ import type { Tool } from "../tools/board";
 import { PictureChooser } from "../ui/ask";
 import { conditionsMenu, hitPoints } from "../ui/creature-menus";
 import { iconButton, later, redraw, textButton } from "../ui/dom";
+import { ResetWindow } from "../ui/reset";
 import { DmBoard } from "./dm-board";
 import { FogTool, GRID_BOX, GridTool } from "./dm-tools";
 import { mapMenu, takeOff } from "./menus";
@@ -161,6 +162,7 @@ export class MapTab extends ItemView {
 		}
 		const undo = iconButton(tools, "undo-2", "Undo (Ctrl+Z)", () => table.undo());
 		undo.disabled = !table.canUndo;
+		iconButton(tools, "rotate-ccw", "Reset maps and fights", () => new ResetWindow(this.dm).open());
 		iconButton(tools, "maximize", "Show the whole map (0)", () => this.board.showAll());
 		const { stage, dark } = table.data;
 		const showing = !dark && stage.show === "map" && stage.path === map.path;

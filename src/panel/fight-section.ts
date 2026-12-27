@@ -47,7 +47,8 @@ export class FightSection implements Section {
 		const { map } = dm.table;
 		const here = map ? dm.table.on(map).map(({ creature }) => creature) : [];
 		if (here.some((creature) => creature.side === "foe")) {
-			textButton(this.el, "Fight with everyone on the map", () => dm.table.change((data) => (data.fight = gather(here.filter((creature) => !isDown(creature)), dm.settings.sharedTurns))), { icon: "swords", main: true });
+			const start = () => dm.table.change((data) => (data.fight = gather(here.filter((creature) => !isDown(creature)), dm.settings.sharedTurns, map?.path)));
+			textButton(this.el, "Fight with everyone on the map", start, { icon: "swords", main: true });
 		}
 		this.nameField("Start a fight: 3 goblins, ogre 59hp");
 	}

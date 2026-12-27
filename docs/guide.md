@@ -4,6 +4,7 @@
 - [Who's on it](#whos-on-it)
 - [Fog](#fog)
 - [Fights](#fights)
+- [Starting over](#starting-over)
 - [The players' screen](#the-players-screen)
 - [Players online](#players-online)
 - [Your session note](#your-session-note)
@@ -72,6 +73,17 @@ Click *Fight with everyone on the map*, or type who's fighting in the side panel
 - Monsters with the same name share a turn. You can switch that off in the settings, and set a clock for every turn there.
 - The players see whose turn it is, and the next two. Rename a monster if its name gives too much away: right-click its token.
 - The command *Long rest* gives the party all their hit points back. Give the commands you use most a key in *Settings → Hotkeys*.
+
+## Starting over
+
+Did you try things out, or will another group play the same maps? Click the round arrow beside *Undo*, or use the command *Reset maps and fights*. You choose what goes back:
+
+- **Every map** is the way you prepared it. Tokens stand where they stood, whoever came later is gone, whoever you took off is back, and the fog closes again.
+- **Fight, hit points and conditions:** the fight ends, and everybody is well again.
+
+You're preparing a map until the players can see it, or until there's a fight on it. From then on it's the game, until you leave the map alone for a few hours. Whatever you change on it later is part of the next start.
+
+<kbd>Ctrl</kbd>+<kbd>Z</kbd> takes a reset back, too.
 
 ## The players' screen
 

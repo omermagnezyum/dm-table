@@ -63,13 +63,16 @@ export async function startFight(dm: DmTable, encounter: Pick<Encounter, "creatu
 	const monsters = await recruit(dm, encounter.creatures, "foe");
 	table.change((data) => {
 		const { map } = table;
+		const there = map && (onMap || table.on(map).some(({ creature }) => creature.side === "party")) ? map.path : undefined;
 		if (map && onMap) {
 			const middle = { x: map.width / map.grid.size / 2, y: map.height / map.grid.size / 2 };
 			table.place(map, table.party, { x: middle.x / 2, y: middle.y });
 			table.place(map, monsters, { x: middle.x * 1.5, y: middle.y });
 		} else table.enlist(monsters);
-		if (data.fight) join(data.fight, monsters, dm.settings.sharedTurns);
-		else data.fight = gather([...table.party, ...monsters], dm.settings.sharedTurns);
+		if (data.fight) {
+			join(data.fight, monsters, dm.settings.sharedTurns);
+			if (onMap) data.fight.map = there;
+		} else data.fight = gather([...table.party, ...monsters], dm.settings.sharedTurns, there);
 	});
 	await dm.openPanel();
 }

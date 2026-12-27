@@ -9,9 +9,9 @@ export const roll = (sides: number): number => Math.floor(Math.random() * sides)
 /** Initiative is rolled for monsters. The players roll their own. */
 const rollFor = (creature: Creature): number | null => (creature.side === "party" ? null : roll(20) + (creature.initiative ?? 0));
 
-/** A fight between these creatures, waiting for the players' initiative. */
-export function gather(creatures: Creature[], sharedTurns: boolean): Fight {
-	const fight: Fight = { round: 0, now: "", turns: [], clock: null };
+/** A fight between these creatures, waiting for the players' initiative. `map` is the path of the map it's on. */
+export function gather(creatures: Creature[], sharedTurns: boolean, map?: string): Fight {
+	const fight: Fight = { round: 0, now: "", turns: [], clock: null, map };
 	join(fight, creatures, sharedTurns);
 	return fight;
 }

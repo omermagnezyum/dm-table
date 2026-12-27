@@ -80,6 +80,21 @@ export interface Fog {
 	squares: string;
 }
 
+/** What a reset can bring back. */
+export interface MapState {
+	tokens: (Token & Pick<Creature, "hidden">)[];
+	/** Copies of everybody on the map. Whoever is taken off during the game comes back from here. */
+	creatures: Creature[];
+	areas: Area[];
+	fog: Fog;
+}
+
+/** How a map was before the game came to it. */
+export interface Start extends MapState {
+	/** When the game last changed something on the map, in milliseconds since 1970. */
+	played: number;
+}
+
 /** A picture you can play on. */
 export interface BattleMap {
 	/** The path of its picture in the vault. It's also the map's name in the list of maps. */
@@ -94,6 +109,8 @@ export interface BattleMap {
 	fog: Fog;
 	/** The part the players' screen shows. The whole map when it's missing. */
 	frame?: Box;
+	/** What a reset goes back to: see start.ts. Missing as long as the map is the way the DM prepared it. */
+	start?: Start;
 }
 
 /** One place in the turn order: a character, or monsters that share a turn. */
@@ -120,6 +137,8 @@ export interface Fight {
 	now: string;
 	turns: Turn[];
 	clock: Clock | null;
+	/** The path of the map it's on, if there is one. */
+	map?: string;
 }
 
 /** What the players look at, on their screen and on their own page. */

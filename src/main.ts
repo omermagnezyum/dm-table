@@ -26,6 +26,7 @@ import { Live } from "./table/live";
 import { Table } from "./table/table";
 import { emptyTable, type Stage, type TableData } from "./table/types";
 import { later } from "./ui/dom";
+import { ResetWindow } from "./ui/reset";
 
 interface Saved {
 	settings?: Partial<Settings>;
@@ -53,6 +54,7 @@ export default class DmTable extends Plugin {
 		this.pictures = new VaultPictures(this.app, () => this.table.tell());
 		this.music = new Music(this);
 		this.page = new PlayersPage(this);
+		this.table.watched = () => !!this.playersScreen || this.page.guests.length > 0;
 		this.register(this.table.listen(() => this.saveSoon()));
 
 		this.registerView(MAP_TAB, (leaf) => new MapTab(leaf, this));
@@ -94,6 +96,7 @@ export default class DmTable extends Plugin {
 			name: "Long rest: give the party all their hit points back",
 			callback: () => this.table.change(() => this.table.party.forEach((character) => (character.hp = character.maxHp))),
 		});
+		this.addCommand({ id: "reset", name: "Reset maps and fights", callback: () => new ResetWindow(this).open() });
 		this.addCommand({
 			id: "use-note",
 			name: "Use this note as the session",
@@ -153,7 +156,8 @@ export default class DmTable extends Plugin {
 		this.pictures.forget(before);
 		if (this.session && inside(this.session)) this.session = follow(this.session);
 		const maps = Object.values(data.maps).filter((map) => inside(map.path));
-		const faces = Object.values(data.creatures).filter((creature) => creature.picture && inside(creature.picture));
+		const everybody = [...Object.values(data.creatures), ...Object.values(data.maps).flatMap((map) => map.start?.creatures ?? [])];
+		const faces = everybody.filter((creature) => creature.picture && inside(creature.picture));
 		if (!maps.length && !faces.length && !(data.stage.show === "picture" && inside(data.stage.path))) return;
 		this.table.set(() => {
 			for (const map of maps) {
@@ -162,6 +166,7 @@ export default class DmTable extends Plugin {
 				data.maps[map.path] = map;
 			}
 			for (const creature of faces) creature.picture = follow(creature.picture!);
+			if (data.fight?.map) data.fight.map = follow(data.fight.map);
 			if (data.stage.show !== "nothing") data.stage = { ...data.stage, path: follow(data.stage.path) };
 			this.table.open = follow(this.table.open);
 		});
