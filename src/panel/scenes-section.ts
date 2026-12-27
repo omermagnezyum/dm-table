@@ -52,6 +52,7 @@ export class ScenesSection implements Section {
 	private drawScene(scene: Scene): void {
 		const open = this.open === scene.title;
 		const box = this.el.createDiv({ cls: "dm-table-scene" });
+		box.toggleClass("is-open", open);
 		const title = box.createEl("button", { cls: "dm-table-scene-title", attr: { "aria-expanded": String(open) } });
 		setIcon(title.createSpan({ cls: "dm-table-button-icon" }), open ? "chevron-down" : "chevron-right");
 		title.createSpan({ text: scene.title });

@@ -13,7 +13,6 @@ const get = <T extends HTMLElement>(id: string): T => document.getElementById(id
 
 /** The end of the link. A browser never sends this part to a server by itself. */
 const key = location.hash.slice(1);
-const REMEMBERED = "dm-table-character";
 
 let socket: WebSocket | null = null;
 let tries = 0;
@@ -168,23 +167,16 @@ function play(id: string): void {
 	me = id;
 	watching = !id;
 	board.me = id;
-	try {
-		localStorage.setItem(REMEMBERED, id);
-	} catch {
-		// a private window: they choose again next time
-	}
+	history.replaceState({ character: id }, "");
 	get<HTMLDialogElement>("choose").close();
 	send({ say: "play", character: id });
 	drawParty();
 	board.findMe();
 }
 
+/** Who they played in this tab before it was loaded again. */
 function remembered(): string {
-	try {
-		return localStorage.getItem(REMEMBERED) ?? "";
-	} catch {
-		return "";
-	}
+	return (history.state as { character?: string } | null)?.character ?? "";
 }
 
 /* The tools */

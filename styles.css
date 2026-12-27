@@ -423,11 +423,11 @@ input.dm-table-add[type="text"] {
 	background: var(--background-modifier-hover);
 }
 
-.dm-table-scene .dm-table-scene-title[aria-expanded="true"] {
+.dm-table-scene.is-open .dm-table-scene-title {
 	font-weight: var(--font-semibold);
 }
 
-.dm-table-scene:has([aria-expanded="true"]) {
+.dm-table-scene.is-open {
 	display: grid;
 	gap: var(--size-4-2);
 	padding-bottom: var(--size-4-3);

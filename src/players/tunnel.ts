@@ -9,9 +9,8 @@
  */
 import { spawn, type ChildProcess } from "node:child_process";
 import { promises as dns } from "node:dns";
-import { readdirSync, statSync } from "node:fs";
-import { delimiter, join } from "node:path";
 import { Platform, requestUrl } from "obsidian";
+import { cloudflaredPlaces, sshPlaces } from "./programs";
 
 /** How long to wait before trying again after the way in broke down, in seconds. */
 const TRY_AGAIN = [1, 5, 15, 30, 60, 60];
@@ -19,7 +18,8 @@ const PATIENCE = 75_000; // milliseconds until a new address works everywhere
 
 interface Way {
 	name: "Cloudflare" | "localhost.run";
-	program: string;
+	/** Where the program could be. */
+	places: string[];
 	args: string[];
 	/** Finds the address in what the program says. */
 	address: (said: string) => string | undefined;
@@ -33,6 +33,8 @@ export interface TunnelEvents {
 }
 
 export class Tunnel {
+	/** The DM has installed Cloudflare's program. Known as soon as it has started. */
+	hasCloudflared = false;
 	private child: ChildProcess | null = null;
 	private closed = false;
 
@@ -63,7 +65,6 @@ export class Tunnel {
 	private async tryEveryWay(): Promise<boolean> {
 		for (const way of this.ways()) {
 			if (this.closed) return true;
-			this.on.step(`Asking ${way.name} for an address…`);
 			if ((await this.start(way)) || this.closed) return true;
 			this.stop();
 		}
@@ -82,34 +83,44 @@ export class Tunnel {
 	}
 
 	private ways(): Way[] {
-		const ways: Way[] = [];
-		const cloudflared = findCloudflared(this.cloudflared);
-		if (cloudflared) {
-			ways.push({
+		return [
+			{
 				name: "Cloudflare",
-				program: cloudflared,
+				places: cloudflaredPlaces(this.cloudflared, process.env, Platform.isWin),
 				args: ["tunnel", "--no-autoupdate", "--url", `http://127.0.0.1:${this.port}`],
 				address: (said) => last(said.matchAll(/https:\/\/[a-z0-9]+(?:-[a-z0-9]+)+\.trycloudflare\.com/gi)),
-			});
-		}
-		ways.push({
-			name: "localhost.run",
-			program: findSsh(),
-			args: ["-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes", "-R", `80:127.0.0.1:${this.port}`, "nokey@localhost.run", "--", "--output", "json"],
-			address: (said) => last(said.matchAll(/https:\/\/[a-z0-9-]+\.lhr\.[a-z]+/gi)) ?? withHttps(last(said.matchAll(/(?<="address"\s*:\s*")(?!admin\.|www\.|localhost\.run)[a-z0-9.-]+\.[a-z]{2,}/gi))),
-		});
-		return ways;
+			},
+			{
+				name: "localhost.run",
+				places: sshPlaces(process.env, Platform.isWin),
+				args: ["-T", "-o", "StrictHostKeyChecking=accept-new", "-o", "ServerAliveInterval=30", "-o", "ExitOnForwardFailure=yes", "-R", `80:127.0.0.1:${this.port}`, "nokey@localhost.run", "--", "--output", "json"],
+				address: (said) => last(said.matchAll(/https:\/\/[a-z0-9-]+\.lhr\.[a-z]+/gi)) ?? withHttps(last(said.matchAll(/(?<="address"\s*:\s*")(?!admin\.|www\.|localhost\.run)[a-z0-9.-]+\.[a-z]{2,}/gi))),
+			},
+		];
 	}
 
-	/** Starts the program and waits until its address works. False if it doesn't get that far. */
-	private start(way: Way): Promise<boolean> {
+	/** Starts the program, wherever it is, and waits until its address works. False if it doesn't get that far. */
+	private async start(way: Way): Promise<boolean> {
+		for (const place of way.places) {
+			const works = await this.run(place, way).catch(() => null);
+			if (works !== null || this.closed) return !!works;
+		}
+		return false;
+	}
+
+	/** Null if there's no such program in this place. */
+	private run(place: string, way: Way): Promise<boolean | null> {
 		return new Promise((resolve) => {
 			let said = "";
 			let address = "";
 			let worked = false;
-			const late = window.setTimeout(() => resolve(false), 40_000);
-			const child = spawn(way.program, way.args, { windowsHide: true });
+			const child = spawn(place, way.args, { windowsHide: true });
 			this.child = child;
+			const late = window.setTimeout(() => resolve(false), 40_000);
+			child.on("spawn", () => {
+				if (way.name === "Cloudflare") this.hasCloudflared = true;
+				this.on.step(`Asking ${way.name} for an address…`);
+			});
 			const hear = (words: Buffer) => {
 				said = (said + String(words)).slice(-8000);
 				const now = way.address(said);
@@ -127,7 +138,10 @@ export class Tunnel {
 			};
 			child.stdout.on("data", hear);
 			child.stderr.on("data", hear);
-			child.on("error", () => resolve(false)); // it isn't on this computer
+			child.on("error", () => {
+				window.clearTimeout(late);
+				resolve(null);
+			});
 			child.on("exit", () => {
 				window.clearTimeout(late);
 				resolve(false);
@@ -177,41 +191,5 @@ async function isListed(host: string): Promise<boolean | null> {
 		return (await resolver.resolve4(host)).length > 0;
 	} catch (error) {
 		return (error as { code?: string }).code === "ENOTFOUND" ? false : null;
-	}
-}
-
-/** Where cloudflared is, or nothing. Obsidian doesn't always know the PATH of the terminal, so the usual places are tried too. */
-export function findCloudflared(own: string): string | undefined {
-	const { env } = process;
-	const name = Platform.isWin ? "cloudflared.exe" : "cloudflared";
-	const folders = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
-	if (Platform.isWin) {
-		for (const programs of [env["ProgramFiles(x86)"], env.ProgramFiles]) if (programs) folders.push(join(programs, "cloudflared"));
-		const winget = env.LOCALAPPDATA && join(env.LOCALAPPDATA, "Microsoft", "WinGet");
-		if (winget) folders.push(join(winget, "Links"), ...namesIn(join(winget, "Packages"), /^Cloudflare\.cloudflared/i));
-	} else folders.push("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin");
-	return [own, ...folders.map((folder) => join(folder, name))].find((file) => file && isFile(file));
-}
-
-/** Windows has its own ssh, in a place that programs don't always find by its name. */
-function findSsh(): string {
-	const windows = process.env.SystemRoot;
-	const own = Platform.isWin && windows ? join(windows, "System32", "OpenSSH", "ssh.exe") : "";
-	return own && isFile(own) ? own : "ssh";
-}
-
-function namesIn(folder: string, like: RegExp): string[] {
-	try {
-		return readdirSync(folder).filter((name) => like.test(name)).map((name) => join(folder, name));
-	} catch {
-		return [];
-	}
-}
-
-function isFile(path: string): boolean {
-	try {
-		return statSync(path).isFile();
-	} catch {
-		return false;
 	}
 }

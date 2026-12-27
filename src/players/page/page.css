@@ -15,8 +15,9 @@
 	box-sizing: border-box;
 }
 
-[hidden] {
-	display: none !important;
+/* What's hidden stays hidden, also where a rule below makes it a row or a grid. The id makes this rule count for more. */
+[hidden]:not(#_) {
+	display: none;
 }
 
 body {

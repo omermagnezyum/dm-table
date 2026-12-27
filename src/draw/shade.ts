@@ -48,12 +48,14 @@ export class Shade {
 	private of: Uint8Array | undefined;
 	private canvas: HTMLCanvasElement | undefined;
 
-	constructor(private makeCanvas: (width: number, height: number) => HTMLCanvasElement) {}
+	/** It makes its own canvas after this one, so that both belong to the same window. */
+	constructor(private like: HTMLCanvasElement) {}
 
 	picture(known: Uint8Array, columns: number, rows: number): HTMLCanvasElement {
 		const same = this.canvas && this.of?.length === known.length && this.of.every((value, i) => value === known[i]);
 		if (same && this.canvas!.width === columns * DETAIL) return this.canvas!;
-		const canvas = this.makeCanvas(columns * DETAIL, rows * DETAIL);
+		const canvas = this.like.cloneNode() as HTMLCanvasElement;
+		Object.assign(canvas, { width: columns * DETAIL, height: rows * DETAIL });
 		const pixels = new ImageData(canvas.width, canvas.height);
 		shadow(known, columns, rows).forEach((value, i) => (pixels.data[i * 4 + 3] = value));
 		canvas.getContext("2d")!.putImageData(pixels, 0, 0);

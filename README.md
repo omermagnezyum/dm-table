@@ -49,7 +49,7 @@ DM Table has no server, no account and no tracking. Your notes and maps stay on 
 | *Invite players → On this Wi-Fi only* | The same page, for devices on your own network. |
 | A YouTube link in a scene | It plays in YouTube's own player. |
 
-To find `cloudflared` and `ssh`, DM Table looks in the folders where programs usually are. It reads and changes nothing else outside your vault.
+Only for that link, DM Table starts another program: `cloudflared` or `ssh`, from the folders where programs usually are. It doesn't read or change any file outside your vault.
 
 Whoever has the link can join, so send it to your players only. They get the part of the map their characters have seen, and nothing about what's hidden: not even by looking into the page.
 

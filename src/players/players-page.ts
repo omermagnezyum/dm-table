@@ -6,7 +6,7 @@ import type DmTable from "../main";
 import { keepAwake } from "./awake";
 import { Room } from "./room";
 import { PageServer } from "./server";
-import { findCloudflared, Tunnel } from "./tunnel";
+import { Tunnel } from "./tunnel";
 
 export type PageState = { is: "closed"; problem?: string } | { is: "opening"; step: string } | { is: "open"; link: string; note?: string };
 
@@ -71,7 +71,7 @@ export class PlayersPage {
 		if (over === "wifi") return this.openOnWifi(port);
 		this.tunnel = new Tunnel(port, server.mark, this.dm.settings.cloudflared, {
 			step: (step) => this.set({ is: "opening", step }),
-			up: (address, through, sure) => this.ready(address, noteFor(through, sure, this.dm.settings.cloudflared)),
+			up: (address, through, sure) => this.ready(address, noteFor(through, sure, !!this.tunnel?.hasCloudflared)),
 			down: (problem) => this.close(problem),
 		});
 		await this.tunnel.open();
@@ -122,9 +122,9 @@ export class PlayersPage {
 }
 
 /** What the DM should know about the link. */
-function noteFor(through: string, sure: boolean, cloudflared: string): string | undefined {
+function noteFor(through: string, sure: boolean, hasCloudflared: boolean): string | undefined {
 	if (!sure) return "I couldn't try the link from here. Open it on your phone before you send it.";
-	if (through === "localhost.run" && !findCloudflared(cloudflared) && INSTALL) {
+	if (through === "localhost.run" && !hasCloudflared && INSTALL) {
 		return `The link goes through localhost.run, and may change after a while. It's steadier with Cloudflare's free program. To install it, once: ${INSTALL}`;
 	}
 	return undefined;

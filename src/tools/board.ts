@@ -68,7 +68,7 @@ export abstract class Board {
 		public tool: Tool | null = null,
 	) {
 		this.ctx = canvas.getContext("2d")!;
-		this.shade = new Shade((width, height) => Object.assign(canvas.ownerDocument.createElement("canvas"), { width, height }));
+		this.shade = new Shade(canvas);
 		const { signal } = this.stopped;
 		canvas.addEventListener("pointerdown", (event) => this.onDown(event), { signal });
 		canvas.addEventListener("pointermove", (event) => this.onMove(event), { signal });
@@ -102,7 +102,8 @@ export abstract class Board {
 
 	/* The view */
 
-	get win(): Window & typeof globalThis {
+	/** The window it's in. */
+	get win() {
 		return this.canvas.ownerDocument.defaultView ?? window;
 	}
 

@@ -56,7 +56,8 @@ export class Ground {
 }
 
 export async function loadPicture(id: string): Promise<ImageBitmap> {
-	const response = await fetch(`picture/${id}`);
-	if (!response.ok) throw new Error(String(response.status));
-	return createImageBitmap(await response.blob());
+	const picture = new Image();
+	picture.src = `picture/${id}`;
+	await picture.decode();
+	return createImageBitmap(picture);
 }
