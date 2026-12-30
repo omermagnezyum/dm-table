@@ -141,8 +141,20 @@ export interface Fight {
 	map?: string;
 }
 
+/** Somebody the party is talking to. `name` is for the DM only. */
+export interface Face {
+	name: string;
+	/** The path of their picture in the vault. Nobody is there twice, so it also tells one from the other. */
+	path: string;
+}
+
 /** What the players look at, on their screen and on their own page. */
-export type Stage = { show: "nothing" } | { show: "picture"; path: string } | { show: "map"; path: string };
+export type Stage =
+	| { show: "nothing" }
+	| { show: "picture"; path: string }
+	| { show: "map"; path: string }
+	/** People side by side. `speaker` is the path of whoever is talking, `before` is what comes back when they're gone. */
+	| { show: "faces"; faces: Face[]; speaker: string; before: Exclude<Stage, { show: "faces" }> };
 
 /** Everything that's saved about the game. */
 export interface TableData {

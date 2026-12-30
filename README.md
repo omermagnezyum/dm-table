@@ -18,9 +18,11 @@ Run your tabletop game from Obsidian. Paste a battle map, move tokens, show pict
 
 - **Maps** from any picture: tokens, fog that opens up as the party walks, a ruler, spell areas, hidden monsters.
 - **Fights:** initiative, hit points and conditions. Drag a name to change the order.
-- **A screen for the players,** on a TV, a second monitor or a stream. It shows pictures, the map and whose turn it is, and never your notes.
+- **A screen for the players,** on a TV, a second monitor or a stream. It shows pictures, the map, who's talking and whose turn it is, and never your notes.
 - **A page for the players,** on a computer or a phone, where they move their own character, measure and point.
 - **Your session note becomes the remote.** Every heading is a scene, with the pictures, music and fights under it.
+
+Want to try it out first? *Practice* lets you do anything, and then puts it all back.
 
 An empty vault is enough. If yours has more in it, DM Table uses that: a note called *Asha* gives Asha her portrait and her hit points, and [Fantasy Statblocks](https://github.com/obsidian-ttrpg-community/fantasy-statblocks) gives your monsters their numbers.
 

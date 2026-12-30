@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { hurt, newCreature, readTyped, singulars, titled } from "../src/table/creatures";
 import { begin, gather, join, leave, pass, reorder, upcoming } from "../src/table/fight";
+import { addFace, MOST_FACES, removeFace } from "../src/table/faces";
 import * as fog from "../src/table/fog";
+import { rename } from "../src/table/rename";
 import { hasChanged } from "../src/table/start";
 import { Table } from "../src/table/table";
 import { emptyTable, type BattleMap, type Creature } from "../src/table/types";
@@ -294,4 +296,45 @@ test("a start moves along when the squares are lined up again", () => {
 	table.change(() => table.regrid(map, { size: 100, x: 0, y: 0 }));
 	table.reset({ maps: true, fight: true });
 	assert.deepEqual([placeOf(map, asha), placeOf(map, bram)], [[2, 1], [4, 1]]);
+});
+
+test("the first face talks, and the last one brings back what the players saw", () => {
+	const { table } = newTable();
+	const { data } = table;
+	const before = data.stage;
+	data.stage = addFace(data.stage, { name: "The spy", path: "Secret spy.jpg" });
+	data.stage = addFace(data.stage, { name: "Maud", path: "Maud.jpg" });
+	data.stage = addFace(data.stage, { name: "Maud again", path: "Maud.jpg" });
+	const view = playersView(table);
+	assert.deepEqual(view.faces, [{ path: "Secret spy.jpg", speaks: true }, { path: "Maud.jpg", speaks: false }]);
+	assert.ok(!JSON.stringify(view).includes("The spy"), "the players don't get a name");
+	data.stage = removeFace(data.stage, "Secret spy.jpg");
+	assert.deepEqual(playersView(table).faces, [{ path: "Maud.jpg", speaks: true }]);
+	data.stage = removeFace(data.stage, "Maud.jpg");
+	assert.deepEqual(data.stage, before);
+	for (let i = 0; i < 9; i++) data.stage = addFace(data.stage, { name: "", path: `${i}.jpg` });
+	assert.equal(playersView(table).faces?.length, MOST_FACES);
+	data.dark = true;
+	assert.equal(playersView(table).faces, undefined);
+});
+
+test("a folder with another name keeps its maps and pictures", () => {
+	const { data } = newTable().table;
+	const path = "Art/Cave.jpg";
+	data.maps = { [path]: { ...newMap(), path } };
+	data.stage = { show: "faces", faces: [{ name: "Maud", path: "Art/Maud.jpg" }], speaker: "Art/Maud.jpg", before: { show: "map", path } };
+	assert.ok(rename(data, "Art", "Pictures"));
+	assert.equal(data.maps["Pictures/Cave.jpg"]?.path, "Pictures/Cave.jpg");
+	assert.deepEqual(data.stage, { show: "faces", faces: [{ name: "Maud", path: "Pictures/Maud.jpg" }], speaker: "Pictures/Maud.jpg", before: { show: "map", path: "Pictures/Cave.jpg" } });
+	assert.ok(!rename(data, "Pict", "Else"), "part of a name isn't the folder");
+});
+
+test("after the practice, undo doesn't go back into it", () => {
+	const goblin = newCreature("Goblin", "foe", { hp: 7 });
+	const { table } = newTable(goblin);
+	const before = structuredClone(table.data);
+	table.change(() => hurt(table.creature(goblin.id)!, 7));
+	table.rewind(before);
+	assert.equal(table.creature(goblin.id)?.hp, 7);
+	assert.ok(!table.canUndo);
 });

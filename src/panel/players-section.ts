@@ -1,5 +1,8 @@
 import { Menu } from "obsidian";
 import type DmTable from "../main";
+import type { Stage } from "../table/types";
+import { addFace, MOST_FACES, removeFace } from "../table/faces";
+import { FaceChooser } from "../ui/ask";
 import { iconButton, later, redraw, textButton } from "../ui/dom";
 import { heading, type Section } from "./panel";
 
@@ -17,16 +20,46 @@ export class PlayersSection implements Section {
 		redraw(this.el, [stage, dark, screen, page.state, page.guests], () => {
 			heading(this.el, "Players");
 			this.el.createDiv({ cls: "dm-table-hint", text: this.whatTheySee() });
+			if (stage.show === "faces") this.drawFaces(stage);
 			const row = this.el.createDiv({ cls: "dm-table-row" });
 			if (!screen) textButton(row, "Open their screen", () => later(this.dm.openPlayersScreen()), { icon: "monitor", tip: "A window for a TV, a second monitor or a stream" });
 			if (stage.show !== "nothing") textButton(row, dark ? "Show again" : "Black screen", () => table.set((data) => (data.dark = !data.dark)), { icon: dark ? "eye" : "eye-off" });
+			if (stage.show !== "faces") textButton(row, "Who's talking", () => this.addFace(), { icon: "message-circle", tip: "Show the people in a conversation side by side" });
 			this.drawOnline(row);
 		});
+	}
+
+	/** Click somebody, and the players see that they're the one who's talking. */
+	private drawFaces({ faces, speaker, before }: Stage & { show: "faces" }): void {
+		const { app, table } = this.dm;
+		const row = this.el.createDiv({ cls: "dm-table-row dm-table-talk" });
+		const leave = (path: string) => table.set((data) => (data.stage = removeFace(data.stage, path)));
+		for (const { name, path } of faces) {
+			const file = app.vault.getFileByPath(path);
+			const button = row.createEl("button", { cls: "dm-table-face", attr: { "aria-label": `${name} is talking. Right-click: they leave.`, "aria-pressed": String(path === speaker) } });
+			button.createEl("img", { attr: { src: file ? app.vault.getResourcePath(file) : "", alt: "" } });
+			button.toggleClass("is-active", path === speaker);
+			button.addEventListener("click", () => table.set((data) => data.stage.show === "faces" && (data.stage.speaker = path)));
+			button.addEventListener("contextmenu", (event) => {
+				event.preventDefault();
+				leave(path);
+			});
+		}
+		if (faces.length < MOST_FACES) iconButton(row, "plus", "Somebody else", () => this.addFace());
+		iconButton(row, "x", "Put them away. The players see what they saw before.", () => table.set((data) => (data.stage = before)));
+	}
+
+	private addFace(): void {
+		const { app, table } = this.dm;
+		const { stage, creatures } = table.data;
+		const here = stage.show === "faces" ? stage.faces : [];
+		new FaceChooser(app, Object.values(creatures), here, (face) => later(this.dm.show(addFace(table.data.stage, face)))).open();
 	}
 
 	private whatTheySee(): string {
 		const { stage, dark } = this.dm.table.data;
 		if (stage.show === "nothing") return "They see nothing yet. Click a picture in a scene, or show them a map.";
+		if (stage.show === "faces") return dark ? "Their screen is black." : `They see: ${stage.faces.map(({ name }) => name).join(", ")}`;
 		const name = this.dm.app.vault.getFileByPath(stage.path)?.basename ?? stage.path;
 		return dark ? "Their screen is black." : `They see: ${name}`;
 	}

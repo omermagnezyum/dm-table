@@ -21,6 +21,7 @@ import { MapPieces } from "./pieces";
 const PERSON_COLOR = "#ffe08a"; // for whoever only watches
 const FASTEST = 60; // milliseconds between two updates
 const FACE = 256; // pixels
+const PORTRAIT = 1000; // pixels
 const LARGEST_PICTURE = 2200; // pixels
 
 interface Guest {
@@ -246,16 +247,24 @@ export class Room {
 		this.rulers.clear();
 		const view = playersView(this.dm.table);
 		const party: ToPlayer = { say: "party", party: this.party() };
-		const { picture, map } = await this.shared(view);
+		const shown = await this.shared(view);
 		for (const guest of this.guests) {
 			if (!guest.in) continue;
 			this.sendNew(guest, party);
-			this.sendNew(guest, { say: "view", show: view.show, picture, map, fight: view.fight, diagonals: this.dm.settings.diagonals, me: this.about(guest) });
+			this.sendNew(guest, { say: "view", show: view.show, ...shown, fight: view.fight, diagonals: this.dm.settings.diagonals, me: this.about(guest) });
 		}
 	}
 
 	/** What everybody gets, without the name or the path of any file. */
-	private async shared(view: PlayersView): Promise<Pick<ToPlayer & { say: "view" }, "picture" | "map">> {
+	private async shared(view: PlayersView): Promise<Pick<ToPlayer & { say: "view" }, "picture" | "map" | "faces">> {
+		if (view.faces) {
+			return {
+				faces: view.faces.flatMap(({ path, speaks }) => {
+					const face = this.dm.app.vault.getFileByPath(path);
+					return face ? [{ picture: this.smallId(face, PORTRAIT, 0.86), speaks }] : [];
+				}),
+			};
+		}
 		const file = view.path ? this.dm.app.vault.getFileByPath(view.path) : null;
 		if (!file) return {};
 		if (view.show === "picture") return { picture: this.pictureId(file) };

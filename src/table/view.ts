@@ -66,9 +66,11 @@ export interface FightView {
 }
 
 export interface PlayersView {
-	show: "nothing" | "picture" | "map";
+	show: "nothing" | "picture" | "map" | "faces";
 	/** The picture, or the picture of the map. */
 	path?: string;
+	/** People side by side, without their names. */
+	faces?: { path: string; speaks: boolean }[];
 	map?: MapView;
 	fight?: FightView;
 }
@@ -126,6 +128,7 @@ export function playersView(table: Table): PlayersView {
 	const fight = fightForPlayers(table);
 	if (dark || stage.show === "nothing") return { show: "nothing", fight };
 	if (stage.show === "picture") return { show: "picture", path: stage.path, fight };
+	if (stage.show === "faces") return { show: "faces", faces: stage.faces.map(({ path }) => ({ path, speaks: path === stage.speaker })), fight };
 	const map = table.data.maps[stage.path];
 	if (!map) return { show: "nothing", fight };
 	const all = dmView(table, map);

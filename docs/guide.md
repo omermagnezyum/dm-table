@@ -5,6 +5,7 @@
 - [Fog](#fog)
 - [Fights](#fights)
 - [Starting over](#starting-over)
+- [Practice](#practice)
 - [The players' screen](#the-players-screen)
 - [Players online](#players-online)
 - [Your session note](#your-session-note)
@@ -47,6 +48,8 @@ Right-click a token to hide it, rename it, or give it another size, picture or c
 | `ogre 80hp` | An ogre with 80 hit points |
 | `bandit x4, bandit captain` | Four bandits and their captain |
 
+The last three kinds you added stay next to the field. One click adds one more.
+
 Their numbers come from the first of these that knows them:
 
 1. a note in your vault with that name: its properties `hp`, `ac`, `dex` and `size`, or its `statblock`
@@ -85,6 +88,10 @@ You're preparing a map until the players can see it, or until there's a fight on
 
 <kbd>Ctrl</kbd>+<kbd>Z</kbd> takes a reset back, too.
 
+## Practice
+
+Use the command *Practice*, or click the name of the map and choose it there. Then try whatever you like: move everybody, start a fight, show things to the players. *Practice* stands above the map until you click it, and you choose whether everything goes back to how it was. A new map picture stays in your vault either way.
+
 ## The players' screen
 
 *Show to the players* opens a window that's meant for them. Drag it to your TV or your second monitor, and double-click it to fill the screen.
@@ -92,6 +99,10 @@ You're preparing a map until the players can see it, or until there's a fight on
 For a stream, share that window. It goes on when something else covers it, but not when you minimize it.
 
 *Black screen* hides everything until you're ready.
+
+**Who's talking** shows up to five people side by side, on their screen and on their own page. Choose them one by one, and click whoever talks: that one lights up. Right-click somebody to let them leave. The names you see are only for you.
+
+It offers everybody with a picture: characters and monsters in the game, notes with a property like `portrait`, and any other picture in your vault.
 
 ## Players online
 

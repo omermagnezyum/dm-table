@@ -21,11 +21,14 @@ import { Panel, PANEL } from "./panel/panel";
 import { PlayersPage } from "./players/players-page";
 import { PlayersScreen, PLAYERS_SCREEN } from "./players/screen";
 import { DEFAULT_SETTINGS, SettingsTab, type Settings } from "./settings";
+import type { Typed } from "./table/creatures";
 import { pass } from "./table/fight";
 import { Live } from "./table/live";
+import { followed, rename } from "./table/rename";
 import { Table } from "./table/table";
-import { emptyTable, type Stage, type TableData } from "./table/types";
+import { emptyTable, type Creature, type Stage, type TableData } from "./table/types";
 import { later } from "./ui/dom";
+import { PracticeWindow } from "./ui/practice";
 import { ResetWindow } from "./ui/reset";
 
 interface Saved {
@@ -33,6 +36,15 @@ interface Saved {
 	table?: Partial<TableData>;
 	/** The path of the note whose scenes are in the side panel. */
 	session?: string;
+	practice?: Before;
+	added?: Typed[];
+}
+
+/** The game as it was when the practice started. */
+interface Before {
+	table: TableData;
+	/** The map that was open. */
+	open: string;
 }
 
 /** The game is saved this long after the last change. */
@@ -47,6 +59,10 @@ export default class DmTable extends Plugin {
 	page!: PlayersPage;
 	/** The path of the session note. */
 	session = "";
+	/** What comes back after the practice. Missing when the DM isn't practicing. */
+	practice?: Before;
+	/** The kinds of monsters that were added to a map last. */
+	added: Typed[] = [];
 	private saving = 0;
 
 	async onload(): Promise<void> {
@@ -97,6 +113,7 @@ export default class DmTable extends Plugin {
 			callback: () => this.table.change(() => this.table.party.forEach((character) => (character.hp = character.maxHp))),
 		});
 		this.addCommand({ id: "reset", name: "Reset maps and fights", callback: () => new ResetWindow(this).open() });
+		this.addCommand({ id: "practice", name: "Practice: try anything, then put it all back", callback: () => this.togglePractice() });
 		this.addCommand({
 			id: "use-note",
 			name: "Use this note as the session",
@@ -116,6 +133,8 @@ export default class DmTable extends Plugin {
 		const saved = ((await this.loadData()) ?? {}) as Saved;
 		this.settings = { ...DEFAULT_SETTINGS, ...saved.settings };
 		this.session = saved.session ?? "";
+		this.practice = saved.practice;
+		this.added = saved.added ?? [];
 		const data = { ...emptyTable(), ...saved.table };
 		if (this.table) this.table.replace(data);
 		else this.table = new Table(data, () => this.settings.feetPerSquare);
@@ -128,7 +147,7 @@ export default class DmTable extends Plugin {
 
 	async save(): Promise<void> {
 		window.clearTimeout(this.saving);
-		await this.saveData({ settings: this.settings, session: this.session, table: this.table.data } satisfies Saved);
+		await this.saveData({ settings: this.settings, session: this.session, practice: this.practice, added: this.added, table: this.table.data } satisfies Saved);
 	}
 
 	/** The saved file changed under us: Obsidian Sync brought it from another computer. */
@@ -150,26 +169,49 @@ export default class DmTable extends Plugin {
 	}
 
 	private renamed(before: string, after: string): void {
-		const { data } = this.table;
-		const inside = (path: string) => path === before || path.startsWith(`${before}/`);
-		const follow = (path: string) => (inside(path) ? after + path.slice(before.length) : path);
+		const { table, practice } = this;
 		this.pictures.forget(before);
-		if (this.session && inside(this.session)) this.session = follow(this.session);
-		const maps = Object.values(data.maps).filter((map) => inside(map.path));
-		const everybody = [...Object.values(data.creatures), ...Object.values(data.maps).flatMap((map) => map.start?.creatures ?? [])];
-		const faces = everybody.filter((creature) => creature.picture && inside(creature.picture));
-		if (!maps.length && !faces.length && !(data.stage.show === "picture" && inside(data.stage.path))) return;
-		this.table.set(() => {
-			for (const map of maps) {
-				delete data.maps[map.path];
-				map.path = follow(map.path);
-				data.maps[map.path] = map;
-			}
-			for (const creature of faces) creature.picture = follow(creature.picture!);
-			if (data.fight?.map) data.fight.map = follow(data.fight.map);
-			if (data.stage.show !== "nothing") data.stage = { ...data.stage, path: follow(data.stage.path) };
-			this.table.open = follow(this.table.open);
-		});
+		this.session = followed(this.session, before, after);
+		if (practice) {
+			rename(practice.table, before, after);
+			practice.open = followed(practice.open, before, after);
+		}
+		if (!rename(table.data, before, after)) return;
+		table.open = followed(table.open, before, after);
+		table.tell();
+	}
+
+	/* Practice: try anything, and put it all back */
+
+	startPractice(): void {
+		this.practice = { table: structuredClone(this.table.data), open: this.table.open };
+		later(this.save());
+		this.table.tell();
+		new Notice("You're practicing. Try anything: you can put it all back afterwards.");
+	}
+
+	endPractice(keep: boolean): void {
+		const { practice, table } = this;
+		if (!practice) return;
+		this.practice = undefined;
+		if (!keep) {
+			table.open = practice.open;
+			table.rewind(practice.table);
+		} else table.tell();
+		later(this.save());
+	}
+
+	/** Starts it, or asks how to end it. */
+	togglePractice(): void {
+		if (this.practice) new PracticeWindow(this).open();
+		else this.startPractice();
+	}
+
+	/** Remembers the last few kinds of monsters, newest first, so one click adds another. */
+	addedNow(creatures: Creature[]): void {
+		const kinds = [...creatures].reverse().map(({ name, maxHp, ac }) => ({ name, count: 1, hp: maxHp, ac }));
+		const names = new Set<string>();
+		this.added = [...kinds, ...this.added].filter(({ name }) => !names.has(name) && !!names.add(name)).slice(0, 3);
 	}
 
 	/* Opening the parts of the screen */

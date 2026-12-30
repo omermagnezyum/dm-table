@@ -34,7 +34,7 @@ export function pictureButtons(parent: HTMLElement, dm: DmTable, scene: Scene): 
 /** Marks the picture that the players see right now. */
 export function markShown(parent: HTMLElement, dm: DmTable): void {
 	const { stage, dark } = dm.table.data;
-	const path = !dark && stage.show !== "nothing" ? stage.path : "";
+	const path = !dark && "path" in stage ? stage.path : "";
 	for (const button of parent.querySelectorAll<HTMLElement>(".dm-table-picture")) button.toggleClass("is-active", button.dataset.path === path);
 }
 

@@ -40,8 +40,9 @@ export type ToPlayer =
 	| { say: "party"; party: PartyMember[] }
 	| {
 			say: "view";
-			show: "nothing" | "picture" | "map";
+			show: "nothing" | "picture" | "map" | "faces";
 			picture?: string;
+			faces?: { picture: string; speaks: boolean }[];
 			/** `known` is packed: see bits.ts. */
 			map?: Omit<MapView, "known"> & { known?: string; pieces: Pieces };
 			fight?: FightView;

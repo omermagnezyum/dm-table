@@ -35,7 +35,7 @@ So a new tool doesn't have to think about it, as long as it uses `change()`.
 
 ## What the players may know
 
-`playersView()` in `src/table/view.ts` is the only place that decides this. It leaves out hidden creatures, whatever is in the fog, and everybody's hit points. A monster has no name on their map, only in the turn order. The players' screen and their page get what it returns, and nothing else.
+`playersView()` in `src/table/view.ts` is the only place that decides this. It leaves out hidden creatures, whatever is in the fog, and everybody's hit points. A monster has no name on their map, only in the turn order, and a face in a conversation has none at all. The players' screen and their page get what it returns, and nothing else.
 
 The page needs more care, because a curious player can look inside it:
 

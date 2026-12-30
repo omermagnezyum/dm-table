@@ -3,7 +3,7 @@ import { SHAPES } from "../geometry/areas";
 import { squaresOn } from "../geometry/grid";
 import type DmTable from "../main";
 import { recruit } from "../notes/recruit";
-import { readTyped } from "../table/creatures";
+import { readTyped, type Typed } from "../table/creatures";
 import * as fog from "../table/fog";
 import type { AreaShape, BattleMap } from "../table/types";
 import type { AreaTool } from "../tools/tools";
@@ -27,19 +27,24 @@ export function addOptions(row: HTMLElement, dm: DmTable, board: DmBoard, map: B
 	const placeParty = () => table.change(() => table.place(map, table.party, middle()));
 
 	const field = row.createEl("input", { type: "text", cls: "dm-table-add", placeholder: "Monsters: 3 goblins, ogre 59hp", attr: { "aria-label": "Which monsters, and how many" } });
-	const add = async () => {
-		const typed = readTyped(field.value);
+	const add = async (typed: Typed[]) => {
 		if (!typed.length) return;
-		field.value = "";
 		const creatures = await recruit(dm, typed, "foe");
+		dm.addedNow(creatures);
 		table.change(() => table.place(map, creatures, middle()));
 		board.selection.clear();
 		for (const creature of creatures) board.selection.add(creature.id);
 		board.selected();
 		board.redraw();
 	};
-	field.addEventListener("keydown", (event) => event.key === "Enter" && later(add()));
-	textButton(row, "Add", () => later(add()));
+	const addTyped = () => {
+		const typed = readTyped(field.value);
+		field.value = "";
+		later(add(typed));
+	};
+	field.addEventListener("keydown", (event) => event.key === "Enter" && addTyped());
+	textButton(row, "Add", addTyped);
+	for (const typed of dm.added) textButton(row, typed.name, () => later(add([typed])), { icon: "plus", tip: "One more of these" });
 }
 
 export function areaOptions(row: HTMLElement, dm: DmTable, tool: AreaTool, redraw: () => void): void {

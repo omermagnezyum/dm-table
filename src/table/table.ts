@@ -87,6 +87,13 @@ export class Table {
 		this.tell();
 	}
 
+	/** Goes back to data from earlier, and forgets the steps in between. */
+	rewind(data: TableData): void {
+		this.past = [];
+		this.future = [];
+		this.replace(data);
+	}
+
 	private goTo(from: string[], to: string[]): void {
 		const step = from.pop();
 		if (!step) return;

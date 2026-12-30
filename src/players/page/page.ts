@@ -88,6 +88,7 @@ function draw(now: View): void {
 	const image = get<HTMLImageElement>("picture");
 	image.hidden = show !== "picture";
 	if (picture && !image.src.endsWith(picture)) image.src = `picture/${picture}`;
+	drawFaces(now);
 	board.show(now);
 	for (const button of document.querySelectorAll<HTMLButtonElement>("#tools button")) button.disabled = show !== "map";
 	get("tools").hidden = show !== "map";
@@ -99,6 +100,25 @@ function draw(now: View): void {
 	get("done").hidden = !mine.mayPass;
 	document.title = mine.mayPass ? "Your turn!" : "The table";
 	drawTurns(now);
+}
+
+/** People side by side. Their pictures stay when somebody else starts talking. */
+function drawFaces({ show, faces = [] }: View): void {
+	const row = get("faces");
+	row.hidden = show !== "faces";
+	if (row.hidden) return;
+	const images = faces.map(({ picture, speaks }, i) => {
+		const before = row.children[i] as HTMLImageElement | undefined;
+		const image = before?.dataset.id === picture ? before : new Image();
+		if (image !== before) {
+			image.dataset.id = picture;
+			image.alt = "";
+			image.src = `picture/${picture}`;
+		}
+		image.classList.toggle("is-speaking", speaks);
+		return image;
+	});
+	row.replaceChildren(...images);
 }
 
 function drawTurns({ fight }: View): void {

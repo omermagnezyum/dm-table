@@ -130,7 +130,7 @@ export class MapTab extends ItemView {
 		const party = this.dm.table.party.map((character) => character.id);
 		const here = map?.tokens.map((token) => token.creature);
 		const { era } = this.dm.table;
-		redraw(this.bar, [era, map?.path, this.picked, canUndo, stage, dark], () => this.drawBar());
+		redraw(this.bar, [era, map?.path, this.picked, canUndo, stage, dark, !!this.dm.practice], () => this.drawBar());
 		redraw(this.options, [era, map && [map.path, map.grid, map.showGrid, map.fog.on, map.fog.sight, map.areas.length], this.picked, this.brush, party, here, this.areaTool], () => this.drawOptions());
 		this.drawCard();
 		// The tab gets the name of the map. Obsidian has no official way to say that a title changed.
@@ -164,6 +164,7 @@ export class MapTab extends ItemView {
 		undo.disabled = !table.canUndo;
 		iconButton(tools, "rotate-ccw", "Reset maps and fights", () => new ResetWindow(this.dm).open());
 		iconButton(tools, "maximize", "Show the whole map (0)", () => this.board.showAll());
+		if (this.dm.practice) textButton(this.bar, "Practice", () => this.dm.togglePractice(), { icon: "flask-conical", tip: "Click to end it, and to put everything back" }).addClass("dm-table-practice");
 		const { stage, dark } = table.data;
 		const showing = !dark && stage.show === "map" && stage.path === map.path;
 		textButton(
@@ -307,6 +308,7 @@ export class MapTab extends ItemView {
 		}
 		menu.addSeparator();
 		menu.addItem((item) => item.setTitle("Choose from the vault…").setIcon("folder-open").onClick(() => this.choose()));
+		if (!this.dm.practice) menu.addItem((item) => item.setTitle("Practice").setIcon("flask-conical").onClick(() => this.dm.startPractice()));
 		menu.addItem((item) =>
 			item
 				.setTitle("Clear this map")

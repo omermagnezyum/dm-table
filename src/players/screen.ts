@@ -7,7 +7,7 @@ import { drawPicture } from "../map/dm-board";
 import type { FightView, MapView, PlayersView } from "../table/view";
 import { playersView } from "../table/view";
 import { Board } from "../tools/board";
-import { later } from "../ui/dom";
+import { later, redraw } from "../ui/dom";
 import { keepAwake } from "./awake";
 
 export const PLAYERS_SCREEN = "dm-table-vtt-players";
@@ -80,6 +80,7 @@ export class PlayersScreen extends ItemView {
 	private board!: ScreenBoard;
 	private canvas!: HTMLCanvasElement;
 	private picture!: HTMLImageElement;
+	private faces!: HTMLElement;
 	private turns!: HTMLElement;
 	private letSleep: () => void = () => {};
 
@@ -104,6 +105,7 @@ export class PlayersScreen extends ItemView {
 		contentEl.addClass("dm-table-screen");
 		this.canvas = contentEl.createEl("canvas");
 		this.picture = contentEl.createEl("img", { attr: { alt: "" } });
+		this.faces = contentEl.createDiv({ cls: "dm-table-faces" });
 		this.turns = contentEl.createDiv({ cls: "dm-table-now" });
 		this.board = new ScreenBoard(dm, this.canvas);
 		this.register(() => this.board.destroy());
@@ -146,12 +148,25 @@ export class PlayersScreen extends ItemView {
 		this.canvas.toggleVisibility(view.show === "map");
 		this.picture.toggleVisibility(view.show === "picture");
 		if (view.show === "picture" && view.path) {
-			const file = this.dm.app.vault.getFileByPath(view.path);
-			const address = file ? this.dm.app.vault.getResourcePath(file) : "";
+			const address = this.address(view.path);
 			if (this.picture.getAttribute("src") !== address) this.picture.src = address;
 		}
+		this.drawFaces(view.faces ?? []);
 		this.board.show(view);
 		this.drawTurns(view.fight);
+	}
+
+	private address(path: string): string {
+		const file = this.dm.app.vault.getFileByPath(path);
+		return file ? this.dm.app.vault.getResourcePath(file) : "";
+	}
+
+	/** People side by side. Only who's talking changes often, and that shouldn't load their pictures again. */
+	private drawFaces(faces: { path: string; speaks: boolean }[]): void {
+		redraw(this.faces, faces.map(({ path }) => path), () => {
+			for (const { path } of faces) this.faces.createEl("img", { attr: { src: this.address(path), alt: "" } });
+		});
+		faces.forEach(({ speaks }, i) => this.faces.children[i]?.toggleClass("is-speaking", speaks));
 	}
 
 	/** Who's up, who's next, and who comes after that. */

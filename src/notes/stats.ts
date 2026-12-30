@@ -4,7 +4,7 @@
  */
 import { parseYaml, TFile, type App } from "obsidian";
 import { singulars, titled } from "../table/creatures";
-import type { Creature } from "../table/types";
+import type { Creature, Face } from "../table/types";
 import { SRD_2014, SRD_2024 } from "./srd";
 
 export type Edition = "2014" | "2024";
@@ -62,11 +62,24 @@ async function fromNote(app: App, note: TFile): Promise<Found & { monster?: stri
 		if (isObject(written)) source = { ...written, ...source };
 	}
 	const stats = numbers(source);
-	const named = PICTURE_KEYS.map((key) => pictureAt(app, source[key], note.path)).find(Boolean);
+	const named = pictureIn(app, source, note);
 	const embedded = cache?.embeds?.map((embed) => pictureAt(app, embed.link, note.path)).find(Boolean);
 	const picture = named ?? embedded;
 	if (picture) stats.picture = picture.path;
 	return { name: note.basename, stats, monster: typeof source.monster === "string" ? source.monster : undefined };
+}
+
+/** The first of the properties for a picture that has one. */
+function pictureIn(app: App, properties: Record<string, unknown>, note: TFile): TFile | undefined {
+	return PICTURE_KEYS.map((key) => pictureAt(app, properties[key], note.path)).find((file) => file !== null);
+}
+
+/** Everybody whose note names a picture in its properties. */
+export function peopleIn(app: App): Face[] {
+	return app.vault.getMarkdownFiles().flatMap((note) => {
+		const picture = pictureIn(app, { ...app.metadataCache.getFileCache(note)?.frontmatter }, note);
+		return picture ? [{ name: note.basename, path: picture.path }] : [];
+	});
 }
 
 /** A picture named in a property: "[[Asha.png]]", "Asha.png" or a path. `from` is the note that names it. */
